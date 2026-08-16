@@ -42,7 +42,8 @@ Panel {
   readonly property bool modeExtendActive: root.internalEnabled && root.externalActive && !root.mirrorEnabled
   readonly property bool modeProjectorActive: !root.internalEnabled && root.externalActive
   readonly property var modeLabels: ["Laptop only", "Duplicate", "Extend", "Projector only"]
-  readonly property var modeIcons: ["󰌢", "󰅪", "󰆐", "󰍹"]
+  readonly property var modeIcons: ["󰌢", "󰦉", "󰍺", "󰐯"]
+  readonly property var modePillLabels: ["LAPTOP", "DUPLICATE", "EXTEND", "PROJECTOR"]
 
   // Carry sub-notch touchpad deltas between wheel events.
   property real wheelAccumulator: 0
@@ -891,12 +892,8 @@ Panel {
             spacing: Style.space(10)
             visible: root.displays.length > 1
 
-            // State the active mode in the header itself so there is no
-            // floating caption that could be misread as a pill label.
             PanelSectionHeader {
-              text: root.activeModeIndex() >= 0
-                ? "MODES · " + root.modeLabels[root.activeModeIndex()].toUpperCase()
-                : "MODES"
+              text: "MODES"
               foreground: root.bar.foreground
               fontFamily: root.bar.fontFamily
             }
@@ -921,6 +918,40 @@ Panel {
                   modeIcon: root.modeIcons[index]
                   modeIndex: index
                   width: modesRow.cellWidth
+                }
+              }
+            }
+
+            // Per-pill captions, aligned under their pill (same cell width).
+            // The active mode's label is bright/bold so the row reads even
+            // without relying on icon recognition.
+            Grid {
+              id: modesLabelRow
+              width: parent.width
+              columns: root.modeLabels.length
+              spacing: Style.spacing.xs
+
+              readonly property real cellWidth: root.modeLabels.length > 0
+                ? (width - spacing * (columns - 1)) / columns
+                : 0
+
+              Repeater {
+                model: root.modeLabels
+
+                Text {
+                  required property string modelData
+                  required property int index
+
+                  text: root.modePillLabels[index]
+                  color: root.activeModeIndex() === index
+                    ? root.bar.foreground
+                    : Qt.darker(root.bar.foreground, 1.4)
+                  font.family: root.bar.fontFamily
+                  font.pixelSize: Style.font.caption
+                  font.bold: root.activeModeIndex() === index
+                  horizontalAlignment: Text.AlignHCenter
+                  elide: Text.ElideRight
+                  width: modesLabelRow.cellWidth
                 }
               }
             }

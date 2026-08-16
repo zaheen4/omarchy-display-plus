@@ -16,8 +16,9 @@ bar.
    panel gains four mode pills — **Laptop only · Duplicate · Extend ·
    Projector only** — driven by Omarchy's own monitor flag scripts plus a
    `hyprctl reload` (the reload is what re-adds the external display, since a
-   disabled monitor is removed from `hyprctl monitors` entirely). The active
-   mode is highlighted on its pill and named in the section header. The pills
+   disabled monitor is removed from `hyprctl monitors` entirely). Each pill
+   carries its mode caption below the icon (active one bright/bold) and the
+   active mode is highlighted on its pill. The pills
    are wired into the panel's keyboard-cursor model (`h/l` + Enter), not just
    the mouse.
 
