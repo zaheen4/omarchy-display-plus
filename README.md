@@ -13,12 +13,13 @@ bar.
    `disabled = false` re-adds the monitor at its last-known position/scale.
 
 2. **Win+P style MODES section.** When an external display is connected the
-   panel gains four mode buttons — **Laptop only · Duplicate · Extend ·
+   panel gains four mode pills — **Laptop only · Duplicate · Extend ·
    Projector only** — driven by Omarchy's own monitor flag scripts plus a
    `hyprctl reload` (the reload is what re-adds the external display, since a
    disabled monitor is removed from `hyprctl monitors` entirely). The active
-   mode is highlighted from live state. The buttons are wired into the panel's
-   keyboard-cursor model (j/k + Enter), not just the mouse.
+   mode is highlighted on its pill and named in the section header. The pills
+   are wired into the panel's keyboard-cursor model (`h/l` + Enter), not just
+   the mouse.
 
 The brightness slider, text-size slider, and scale presets are unchanged.
 

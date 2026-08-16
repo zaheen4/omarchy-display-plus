@@ -56,8 +56,8 @@ Panel {
   //                  between presets, identical to bluetooth's header.
   //   "monitors"   - vertical display row list for enabling/disabling displays;
   //                  j/k walks each row.
-  //   "modes"      - vertical Win+P mode button list (laptop/duplicate/extend/
-  //                  projector); j/k walks each row.
+  //   "modes"      - 4 Win+P icon pills (laptop/duplicate/extend/projector)
+  //                  in one horizontal row; h/l walks the row, j/k skips past.
   // Mouse hover on a target updates root state via the components' `hovered`
   // signal so keyboard cursor and pointer share one highlight.
   readonly property var scalePresets: ["1", "1.25", "1.6", "2", "3", "4"]
@@ -111,8 +111,9 @@ Panel {
   }
 
   function sectionIsSingleRow(section) {
-    // brightness and text size are lone sliders; scale presets sit horizontally.
-    return section === "brightness" || section === "textsize" || section === "scale"
+    // brightness and text size are lone sliders; scale presets and Win+P
+    // mode pills sit horizontally.
+    return section === "brightness" || section === "textsize" || section === "scale" || section === "modes"
   }
 
   function sectionFirstIndex(section) {
@@ -150,14 +151,17 @@ Panel {
     }
   }
 
-  // h/l: in scale section, walks the preset row; everywhere else, no-op
-  // because adjustBrightness handles horizontal motion on the brightness
+  // h/l: in the scale or modes rows, walks the current row; everywhere else,
+  // no-op because adjustBrightness handles horizontal motion on the brightness
   // slider.
   function moveCursorH(delta) {
-    if (focusSection !== "scale") return
+    var max
+    if (focusSection === "scale") max = scaleValues.length - 1
+    else if (focusSection === "modes") max = root.modeLabels.length - 1
+    else return
     var next = selectedIndex + delta
     if (next < 0) next = 0
-    if (next > scaleValues.length - 1) next = scaleValues.length - 1
+    if (next > max) next = max
     selectedIndex = next
   }
 
@@ -340,6 +344,13 @@ Panel {
     if (index === 2) return root.modeExtendActive
     if (index === 3) return root.modeProjectorActive
     return false
+  }
+
+  function activeModeIndex() {
+    for (var i = 0; i < root.modeLabels.length; i++) {
+      if (root.modeActive(i)) return i
+    }
+    return -1
   }
 
   function runMode(index) {
@@ -553,7 +564,7 @@ Panel {
         else if (dx !== 0) {
           if (root.focusSection === "brightness") root.adjustBrightness(dx * 5)
           else if (root.focusSection === "textsize") root.adjustTextSize(dx)
-          else if (root.focusSection === "scale") root.moveCursorH(dx)
+          else if (root.focusSection === "scale" || root.focusSection === "modes") root.moveCursorH(dx)
         }
       }
       onActivateRequested: if (root.cursorActive) root.activateCursor()
@@ -880,24 +891,37 @@ Panel {
             spacing: Style.space(10)
             visible: root.displays.length > 1
 
+            // State the active mode in the header itself so there is no
+            // floating caption that could be misread as a pill label.
             PanelSectionHeader {
-              text: "MODES"
+              text: root.activeModeIndex() >= 0
+                ? "MODES · " + root.modeLabels[root.activeModeIndex()].toUpperCase()
+                : "MODES"
               foreground: root.bar.foreground
               fontFamily: root.bar.fontFamily
             }
 
-            Repeater {
-              model: root.modeLabels
+            Grid {
+              id: modesRow
+              width: parent.width
+              columns: root.modeLabels.length
+              spacing: Style.spacing.xs
 
-              ModeRow {
-                required property string modelData
-                required property int index
+              readonly property real cellWidth: root.modeLabels.length > 0
+                ? (width - spacing * (columns - 1)) / columns
+                : 0
 
-                width: panelColumn.width
-                modeLabel: modelData
-                modeIcon: root.modeIcons[index]
-                modeActive: root.modeActive(index)
-                modeIndex: index
+              Repeater {
+                model: root.modeLabels
+
+                ModePill {
+                  required property string modelData
+                  required property int index
+
+                  modeIcon: root.modeIcons[index]
+                  modeIndex: index
+                  width: modesRow.cellWidth
+                }
               }
             }
           }
@@ -1006,71 +1030,28 @@ Panel {
     }
   }
 
-  component ModeRow: CursorSurface {
-    id: modeRow
-    required property string modeLabel
+  component ModePill: Button {
+    id: pill
     required property string modeIcon
-    required property bool modeActive
     required property int modeIndex
 
-    hasCursor: root.cursorActive && root.focusSection === "modes" && root.selectedIndex === modeIndex
-    onHasCursorChanged: if (hasCursor) root.ensureCursorVisible(modeRow)
-    current: modeActive
+    text: pill.modeIcon
+    fontSize: Style.font.title
     foreground: root.bar.foreground
-    fill: Style.hoverFillFor(root.bar.foreground, Color.accent)
-    currentFill: Style.selectedFillFor(root.bar.foreground, Color.accent)
-    implicitHeight: modeInner.implicitHeight + Style.spacing.xl
+    fontFamily: root.bar.fontFamily
+    horizontalPadding: Style.spacing.sm
+    verticalPadding: Style.spacing.controlPaddingY
+    bordered: true
 
-    Row {
-      id: modeInner
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.verticalCenter: parent.verticalCenter
-      anchors.leftMargin: Style.space(6)
-      anchors.rightMargin: Style.space(6)
-      spacing: Style.space(8)
+    active: root.modeActive(modeIndex)
+    hasCursor: root.cursorActive && root.focusSection === "modes" && root.selectedIndex === modeIndex
 
-      Text {
-        text: modeRow.modeIcon
-        color: root.bar.foreground
-        font.family: root.bar.fontFamily
-        font.pixelSize: Style.font.title
-        width: Style.space(22)
-        horizontalAlignment: Text.AlignHCenter
-        anchors.verticalCenter: parent.verticalCenter
-      }
-
-      Text {
-        text: modeRow.modeLabel
-        color: root.bar.foreground
-        font.family: root.bar.fontFamily
-        font.pixelSize: Style.font.body
-        elide: Text.ElideRight
-        width: parent.width - Style.space(22) - Style.space(14) - Style.space(16)
-        anchors.verticalCenter: parent.verticalCenter
-      }
-
-      Text {
-        text: modeRow.modeActive ? "󰄬" : ""
-        color: root.bar.foreground
-        font.family: root.bar.fontFamily
-        font.pixelSize: Style.font.subtitle
-        width: Style.space(14)
-        horizontalAlignment: Text.AlignRight
-        anchors.verticalCenter: parent.verticalCenter
-      }
-    }
-
-    MouseArea {
-      anchors.fill: parent
-      hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onContainsMouseChanged: if (containsMouse && !root.reflowingText) {
-        root.cursorActive = true
-        root.focusSection = "modes"
-        root.selectedIndex = modeRow.modeIndex
-      }
-      onClicked: root.runMode(modeRow.modeIndex)
+    onClicked: root.runMode(modeIndex)
+    onHovered: function(isHovered) {
+      if (!isHovered || root.reflowingText) return
+      root.cursorActive = true
+      root.focusSection = "modes"
+      root.selectedIndex = pill.modeIndex
     }
   }
 }
