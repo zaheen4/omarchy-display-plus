@@ -40,6 +40,19 @@ shell again:
 omarchy-restart-shell
 ```
 
+### Repoint the Display keybind (required)
+
+Omarchy's default `SUPER + CTRL + D` opens the Display panel via
+`omarchy-shell shell toggle omarchy.monitor` — a dead key once the built-in
+widget is disabled. In `~/.config/hypr/bindings.lua` add:
+
+```lua
+hl.unbind("SUPER + CTRL + D")
+o.bind("SUPER + CTRL + D", "Display", "omarchy-shell shell toggle eyepatch.monitor")
+```
+
+Then apply with `hyprctl reload`.
+
 `omarchy plugin update eyepatch.monitor` pulls future fixes from this repo.
 
 ## Attribution
