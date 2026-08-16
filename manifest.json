@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "eyepatch.monitor",
+  "name": "Display + Modes",
+  "version": "1.1.0",
+  "author": "Omarchy (forked by eyepatch)",
+  "description": "Brightness slider, laptop display controls, and Win+P display modes",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "Display + Modes",
+    "description": "Brightness slider, laptop display controls, and Win+P display modes",
+    "category": "System",
+    "allowMultiple": false
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.monitor"
+  }
+}
